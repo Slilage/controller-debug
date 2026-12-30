@@ -1,0 +1,28 @@
+name: Extract source
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source archive
+        run: |
+          set -e
+          mkdir -p /tmp/extract
+          unzip -q -o controller-debug-src.zip -d /tmp/extract
+          rm -rf /tmp/extract/.git /tmp/extract/__MACOSX /tmp/extract/*/.git
+          find /tmp/extract -maxdepth 3 -print
+          count=$(find /tmp/extract -mindepth 1 -maxdepth 1 | wc -l)
+          first=$(find /tmp/extract -mindepth 1 -maxdepth 1 | head -n 1)
+          if [ "$count" -eq 1 ] && [ -d "$first" ]; then src="$first"; else src=/tmp/extract; fi
+          cp -a "$src"/. .
+          rm -f controller-debug-src.zip
+          rm -f .github/workflows/extract-source.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add source code"
+          git push
